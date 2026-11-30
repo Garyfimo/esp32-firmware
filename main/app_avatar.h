@@ -10,7 +10,7 @@ typedef enum {
 } avatar_state_t;
 
 /* Order matches CHARACTERS in tools/gen_avatar.py. */
-enum { AVATAR_ID_CHICKEN = 0, AVATAR_ID_MONKEY = 1 };
+enum { AVATAR_ID_CHICKEN = 0, AVATAR_ID_MONKEY = 1, AVATAR_ID_BEE = 2 };
 
 /* Call after app_display_start(). */
 void app_avatar_start(void);

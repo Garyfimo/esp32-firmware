@@ -7,8 +7,8 @@ Writes main/avatar_sprites.h (firmware). With --kotlin it also writes the idle f
 avatar for the Android picker. To add an avatar: write a base_xxx(), an eyes_xxx(), a mouth_xxx()
 and register it in CHARACTERS.
 
-Characters: . transparent(black)  W/S/G chicken body/shade/wing  R/r comb  Y beak  O feet
-            F/D monkey fur/dark  T face  L muzzle  K eye  B eye-shine  P pink  M mouth
+Characters: . transparent(black)  W/S/G chicken body/shade/wing  R/r comb  Y beak/bee-body  O feet/bee-shade
+            F/D monkey fur/dark  T face  L muzzle  K eye/bee-stripe  B eye-shine/bee-wing  P pink  M mouth
             C bubble  H/h heart/heart-shine"""
 import sys
 N = 32
@@ -119,6 +119,49 @@ def mouth_monkey(g,open_):
     else:
         rect(g,14,22,18,23,'M'); rect(g,15,24,17,24,'M'); put(g,16,24,'P')
 
+# ------------------------------------------------------------------ bee
+def base_bee():
+    g=blank()
+    ell(g,5.5,14,2.8,6.2,'B')                             # left wing (behind body)
+    ell(g,26.5,14,2.8,6.2,'B')                            # right wing
+    ell(g,16,17,10.5,10.5,'Y')                            # round gold body
+    ell(g,16,17,10.5,10.5,'O',lambda x,y,d: d>0.72)       # soft darker rim
+    for y in (20,21,24,25):                               # two black stripes, follow body
+        for x in range(N):
+            if g[y][x] in ('Y','O'): g[y][x]='K'
+    for p in [(12,6),(11,5),(10,4),(10,3),(9,2),(9,1)]: put(g,*p,'F')    # left antenna (brown: black would be invisible)
+    for p in [(19,6),(20,5),(21,4),(21,3),(22,2),(22,1)]: put(g,*p,'F')  # right antenna
+    rect(g,8,0,9,1,'F'); rect(g,22,0,23,1,'F')            # antenna bulbs
+    rect(g,9,13,10,13,'P'); rect(g,21,13,22,13,'P')       # cheek blush
+    put(g,13,28,'F'); put(g,13,29,'F')                    # left legs
+    put(g,19,28,'F'); put(g,19,29,'F')                    # right legs
+    put(g,16,27,'D')                                      # tiny stinger tip
+    return g
+
+def eyes_bee(g,kind):
+    L,Rx=11,19
+    if kind=='open':
+        for x in (L,Rx): rect(g,x,10,x+1,12,'K'); put(g,x,10,'B')
+    elif kind=='wide':
+        for x in (L-1,Rx): rect(g,x,9,x+2,12,'K'); put(g,x,9,'B')
+    elif kind=='blink':
+        for x in (L-1,Rx-1): rect(g,x,12,x+3,12,'K')
+    elif kind=='happy':
+        for x in (L-1,Rx-1):
+            put(g,x,12,'K'); put(g,x+1,11,'K'); put(g,x+2,11,'K'); put(g,x+3,12,'K')
+    elif kind=='love':
+        heart5(g,9,9); heart5(g,18,9)
+    elif kind=='up':
+        for x in (L+1,Rx+1): rect(g,x,9,x+1,11,'K'); put(g,x+1,9,'B')
+
+def mouth_bee(g,open_):
+    if not open_:
+        rect(g,14,15,17,15,'K')                           # small smile
+        put(g,13,14,'K'); put(g,18,14,'K')                # raised corners = smile
+    else:
+        rect(g,14,15,17,15,'K')                           # lip
+        rect(g,14,16,17,17,'M'); put(g,15,18,'M'); put(g,16,18,'M')  # open mouth
+
 # ------------------------------------------------------------------ frames
 FRAME_NAMES = ['IDLE','BLINK','TALK','THINK','LISTEN','HAPPY','LOVE','LOVE2','THINK1','THINK2']
 
@@ -134,6 +177,7 @@ def make_frames(base,eyes,mouth):
 CHARACTERS = [   # (id, title, frames)
     ('chicken','Chicken',make_frames(base_chicken,eyes_chicken,mouth_chicken)),
     ('monkey','Monkey',make_frames(base_monkey,eyes_monkey,mouth_monkey)),
+    ('bee','Bee',make_frames(base_bee,eyes_bee,mouth_bee)),
 ]
 
 def write_header(path):

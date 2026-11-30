@@ -169,6 +169,66 @@ static void monkey_voice(const msg_t *m)
     }
 }
 
+/* ===================================================================== bee voice */
+
+/* "bzzz": sawtooth-like tone with ~30 Hz amplitude modulation for wing-flap feel. */
+static void bzz(float f0, int dur_ms, float amp)
+{
+    int n = nsamples(dur_ms);
+    float ph = 0, d = dur_ms / 1000.0f;
+    for (int i = 0; i < n; i++) {
+        float t = (float)i / FS;
+        ph += TWO_PI * f0 / FS;
+        float v = 0;
+        for (int k = 1; k <= 6; k++) v += sinf(k * ph) / k;    /* sawtooth-ish, buzzy */
+        v += 0.08f * noise();
+        float trem = 0.65f + 0.35f * sinf(TWO_PI * 32.0f * t); /* wing-beat tremolo */
+        float env = (1.0f - expf(-t / 0.006f)) * expf(-t / (d * 0.7f));
+        s_buf[i] = clamp16(v * trem * env * amp * 0.28f * 32767.f);
+    }
+    play(n);
+}
+
+/* short upward glide: a "zip" past your ear. */
+static void zip(float f0, float f1, int dur_ms, float amp)
+{
+    int n = nsamples(dur_ms);
+    float ph = 0;
+    for (int i = 0; i < n; i++) {
+        float x = (float)i / n;
+        ph += TWO_PI * (f0 + (f1 - f0) * x) / FS;
+        float v = sinf(ph) + 0.3f * sinf(2 * ph);
+        s_buf[i] = clamp16(v * sinf(PI_F * x) * amp * 0.4f * 32767.f);
+    }
+    play(n);
+}
+
+static void bee_talk(uint32_t total_ms)
+{
+    int64_t end = esp_timer_get_time() + (int64_t)total_ms * 1000;
+    while (esp_timer_get_time() < end) {
+        int bursts = 1 + (int)(rnd01() * 3.0f);              /* "bzz" .. "bzz-bzz-bzz" */
+        for (int b = 0; b < bursts && esp_timer_get_time() < end; b++) {
+            bzz(220.f + rnd01() * 160.f, 80 + (int)(rnd01() * 70.f), 0.9f);
+            gap(30 + (int)(rnd01() * 50.f));
+        }
+        gap(110 + (int)(rnd01() * 180.f));
+    }
+}
+
+static void bee_voice(const msg_t *m)
+{
+    switch (m->snd) {
+    case SND_BOOT:   bzz(260, 120, 0.9f); gap(50); bzz(340, 140, 0.9f); break;
+    case SND_LISTEN: zip(1600, 2400, 70, 0.6f); break;
+    case SND_THINK:  bzz(180, 240, 0.7f); break;
+    case SND_TALK:   bee_talk(m->arg ? m->arg : 1500); break;
+    case SND_LOVE:
+        bzz(280, 110, 0.9f); gap(40); bzz(360, 110, 0.9f); gap(40); bzz(460, 170, 0.9f);
+        break;
+    }
+}
+
 /* ===================================================================== task */
 
 static void sound_task(void *arg)
@@ -176,8 +236,11 @@ static void sound_task(void *arg)
     msg_t m;
     for (;;) {
         if (xQueueReceive(s_q, &m, portMAX_DELAY) != pdTRUE) continue;
-        if (app_avatar_current() == AVATAR_ID_MONKEY) monkey_voice(&m);
-        else chicken_voice(&m);
+        switch (app_avatar_current()) {
+        case AVATAR_ID_BEE:    bee_voice(&m);     break;
+        case AVATAR_ID_MONKEY: monkey_voice(&m);  break;
+        default:               chicken_voice(&m); break;
+        }
         s_pending--;
     }
 }

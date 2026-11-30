@@ -1,15 +1,16 @@
 # ESP32-S3 pixel-art voice assistant
 
 Firmware for the **Waveshare ESP32-S3-Touch-AMOLED-1.75** (466x466 round AMOLED, 16 MB flash,
-8 MB octal PSRAM). A pixel-art avatar (chicken or monkey) lives on the screen, makes noises, and
-answers spoken questions through the Gemini API. WiFi and settings are configured from a phone
+8 MB octal PSRAM). A pixel-art avatar (chicken, monkey or bee) lives on the screen, makes noises,
+and answers spoken questions through the Gemini API. WiFi and settings are configured from a phone
 over Bluetooth, so nothing secret is compiled into the firmware.
 
 ## Features
-- **Avatars**: 32x32 pixel-art chicken and monkey with idle/blink/listen/think/talk/happy/heart-eyes
-  animations, drawn on a black background (AMOLED pixels off). Choice is saved across reboots.
-- **Sounds**: each avatar has its own synthesized voice (clucks and peeps / hoots and screeches),
-  generated at runtime, no audio files.
+- **Avatars**: 32x32 pixel-art chicken, monkey and bee with idle/blink/listen/think/talk/happy/
+  heart-eyes animations, drawn on a black background (AMOLED pixels off). Choice is saved across
+  reboots.
+- **Sounds**: each avatar has its own synthesized voice (clucks and peeps / hoots and screeches /
+  buzzes and zips), generated at runtime, no audio files.
 - **Voice agent**: press BOOT, speak for 4 s, the audio is sent to Gemini and the reply is shown
   (the avatar talks while it is displayed).
 - **Phone setup over BLE**: passkey pairing (the code is shown on the device screen), WiFi network
@@ -39,7 +40,7 @@ If the board stops entering the bootloader automatically, hold BOOT while replug
 | `main/app_board.c` | I2C bus + AXP2101 power sequence |
 | `main/app_display.c` | CO5300 QSPI panel + LVGL |
 | `main/app_avatar.c`, `avatar_sprites.h` | Avatar animation (sprites are generated) |
-| `main/app_sound.c` | Synthesized chicken and monkey voices |
+| `main/app_sound.c` | Synthesized chicken, monkey and bee voices |
 | `main/app_audio.c` | ES7210 mic capture, ES8311 speaker output |
 | `main/app_ai.c` | Record -> Gemini -> show reply |
 | `main/app_ble.c`, `app_prov.c` | Secure BLE service and the phone protocol |
