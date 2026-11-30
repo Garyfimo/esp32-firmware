@@ -16,7 +16,7 @@ menu "App Configuration"
             stores it in the device's NVS instead of the firmware image.
     config APP_GEMINI_MODEL
         string "Gemini model name"
-        default "gemini-2.5-flash"
+        default "gemini-flash-latest"
     config APP_AI_PROMPT
         string "System prompt (no double quotes or backslashes)"
         default "You are a concise assistant running on a small embedded device. Answer in at most two short sentences."

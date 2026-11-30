@@ -82,11 +82,12 @@ void app_display_start(void)
     esp_lcd_panel_mirror(panel, false, false);
     esp_lcd_panel_disp_on_off(panel, true);
 
-    const lvgl_port_cfg_t lcfg = ESP_LVGL_PORT_INIT_CONFIG();
+    lvgl_port_cfg_t lcfg = ESP_LVGL_PORT_INIT_CONFIG();
+    lcfg.task_priority = 5;   /* above the AI/network task so animation keeps running */
     ESP_ERROR_CHECK(lvgl_port_init(&lcfg));
     const lvgl_port_display_cfg_t dcfg = {
         .io_handle = io, .panel_handle = panel,
-        .buffer_size = LCD_H_RES * 20, .double_buffer = true,
+        .buffer_size = LCD_H_RES * 20, .double_buffer = false,
         .hres = LCD_H_RES, .vres = LCD_V_RES,
         .monochrome = false,
         .color_format = LV_COLOR_FORMAT_RGB565,

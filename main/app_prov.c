@@ -55,6 +55,8 @@ void app_prov_on_cmd(const char *cmd)
         app_ble_notify(m);
     } else if (!strcmp(cmd, "forget")) {
         app_wifi_forget();
+    } else if (!strncmp(cmd, "model=", 6)) {
+        app_config_set("model", cmd + 6);
     } else if (!strncmp(cmd, "avatar=", 7)) {
         char m[32];
         if (app_avatar_select_by_name(cmd + 7)) {

@@ -9,6 +9,7 @@ static const char *fallback(const char *key)
     if (!strcmp(key, "ssid")) return CONFIG_APP_WIFI_SSID;
     if (!strcmp(key, "pass")) return CONFIG_APP_WIFI_PASSWORD;
     if (!strcmp(key, "gkey")) return CONFIG_APP_GEMINI_API_KEY;
+    if (!strcmp(key, "model")) return CONFIG_APP_GEMINI_MODEL;
     return "";
 }
 

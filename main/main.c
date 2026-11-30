@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "esp_event.h"
+#include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_netif.h"
 #include "freertos/FreeRTOS.h"
@@ -44,7 +45,8 @@ void app_main(void)
 
     for (;;) {
         char s[64];
-        snprintf(s, sizeof(s), "wifi=%d mic=%d", app_wifi_connected(), app_audio_level());
+        snprintf(s, sizeof(s), "wifi=%d mic=%d heap=%uK", app_wifi_connected(), app_audio_level(),
+                 (unsigned)(esp_get_free_internal_heap_size() / 1024));
         app_ble_set_status(s);
         ESP_LOGI(TAG, "%s", s);
         vTaskDelay(pdMS_TO_TICKS(5000));

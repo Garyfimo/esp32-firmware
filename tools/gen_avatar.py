@@ -40,6 +40,8 @@ def heart5(g,x0,y0):
 
 def bubbles(g):
     rect(g,25,6,26,7,'C'); rect(g,27,3,28,4,'C'); rect(g,29,0,30,1,'C')
+def bubbles1(g): rect(g,25,6,26,7,'C')
+def bubbles2(g): rect(g,25,6,26,7,'C'); rect(g,27,3,28,4,'C')
 def hearts_a(g): heart(g,24,5,HEART3); heart(g,28,1,HEART3)
 def hearts_b(g): heart(g,25,4,HEART3); heart(g,28,0,HEART3)
 
@@ -118,7 +120,7 @@ def mouth_monkey(g,open_):
         rect(g,14,22,18,23,'M'); rect(g,15,24,17,24,'M'); put(g,16,24,'P')
 
 # ------------------------------------------------------------------ frames
-FRAME_NAMES = ['IDLE','BLINK','TALK','THINK','LISTEN','HAPPY','LOVE','LOVE2']
+FRAME_NAMES = ['IDLE','BLINK','TALK','THINK','LISTEN','HAPPY','LOVE','LOVE2','THINK1','THINK2']
 
 def make_frames(base,eyes,mouth):
     def f(eye,open_=False,extra=None):
@@ -126,7 +128,8 @@ def make_frames(base,eyes,mouth):
         if extra: extra(g)
         return g
     return [f('open'), f('blink'), f('open',True), f('up',False,bubbles), f('wide'),
-            f('happy',True), f('love',False,hearts_a), f('love',False,hearts_b)]
+            f('happy',True), f('love',False,hearts_a), f('love',False,hearts_b),
+            f('up',False,bubbles1), f('up',False,bubbles2)]
 
 CHARACTERS = [   # (id, title, frames)
     ('chicken','Chicken',make_frames(base_chicken,eyes_chicken,mouth_chicken)),

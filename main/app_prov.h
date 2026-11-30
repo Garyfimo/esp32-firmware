@@ -8,6 +8,7 @@
  *   gkey=<apikey>   store the Gemini API key
  *   status          device replies "wifi:..." and "key:set|missing"
  *   forget          erase saved WiFi credentials
+ *   model=<name>    Gemini model to use first (default tries a few automatically)
  *   avatar=<id>     switch avatar ("chicken" | "monkey"); device replies "avatar:<id>"
  *   love            heart eyes + happy peeps
  *   cluck           chicken talks for a moment

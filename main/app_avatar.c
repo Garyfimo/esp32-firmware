@@ -99,9 +99,12 @@ static void tick(lv_timer_t *t)
         spr = SPR(FR_LISTEN);
         dy = ((now / (FRAME_MS * 3000LL)) & 1) ? -1 : 0;
         break;
-    case AVATAR_STATE_THINKING:
-        spr = SPR(FR_THINK);
+    case AVATAR_STATE_THINKING: {
+        int phase = (int)((now / 350000LL) % 4);       /* dots build up: 1, 2, 3, 3 */
+        spr = phase == 0 ? SPR(FR_THINK1) : phase == 1 ? SPR(FR_THINK2) : SPR(FR_THINK);
+        dy = ((now / 600000LL) & 1) ? 1 : 0;           /* gentle sway so it never looks frozen */
         break;
+    }
     default:
         if (now < s_love_until_us) {
             spr = ((now / (FRAME_MS * 3000LL)) & 1) ? SPR(FR_LOVE) : SPR(FR_LOVE2);

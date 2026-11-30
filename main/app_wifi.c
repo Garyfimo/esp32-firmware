@@ -3,7 +3,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include "app_config.h"
+#include <time.h>
 #include "esp_event.h"
+#include "esp_netif_sntp.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
@@ -13,6 +15,7 @@
 static const char *TAG = "wifi";
 static volatile bool s_connected;
 static bool s_have_creds;
+static bool s_sntp_started;
 static volatile bool s_scanning;
 static int s_fail;
 static char s_ip[16];
@@ -47,6 +50,10 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
         snprintf(s_ip, sizeof(s_ip), IPSTR, IP2STR(&e->ip_info.ip));
         s_fail = 0;
         s_connected = true;
+        if (!s_sntp_started) {            /* certificates can only be checked with the right date */
+            esp_sntp_config_t sc = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
+            if (esp_netif_sntp_init(&sc) == ESP_OK) s_sntp_started = true;
+        }
         char m[40];
         snprintf(m, sizeof(m), "wifi:connected:%s", s_ip);
         emit(m);
@@ -84,6 +91,15 @@ void app_wifi_start(void)
 }
 
 bool app_wifi_connected(void) { return s_connected; }
+
+bool app_wifi_wait_time(int timeout_ms)
+{
+    for (int waited = 0; waited <= timeout_ms; waited += 200) {
+        if (time(NULL) > 1700000000) return true;   /* clock is set (after Nov 2023) */
+        vTaskDelay(pdMS_TO_TICKS(200));
+    }
+    return false;
+}
 const char *app_wifi_ip(void) { return s_ip; }
 
 esp_err_t app_wifi_connect_new(const char *ssid, const char *pass)

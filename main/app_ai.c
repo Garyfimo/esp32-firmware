@@ -73,44 +73,85 @@ static bool gemini_ask(const char *api_key, const uint8_t *wav, size_t wav_len, 
     n += snprintf(body + n, cap - n, "%s", p2);
     n += snprintf(body + n, cap - n, "%s", p5);
 
-    char url[160];
-    snprintf(url, sizeof(url),
-             "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent",
-             CONFIG_APP_GEMINI_MODEL);
-    esp_http_client_config_t cfg = {
-        .url = url, .method = HTTP_METHOD_POST, .timeout_ms = 40000,
-        .crt_bundle_attach = esp_crt_bundle_attach,
-    };
-    esp_http_client_handle_t c = esp_http_client_init(&cfg);
-    esp_http_client_set_header(c, "Content-Type", "application/json");
-    esp_http_client_set_header(c, "x-goog-api-key", api_key);
+    /* Candidate model names: the saved/configured one first, then known aliases. A 404 means the
+     * name no longer exists, so try the next one; the one that works is remembered in NVS. */
+    char models[3][64];
+    int nm = 0;
+    char saved[64] = "";
+    if (app_config_get("model", saved, sizeof(saved))) strlcpy(models[nm++], saved, sizeof(models[0]));
+    static const char *fallbacks[] = { "gemini-flash-latest", "gemini-2.5-flash" };
+    for (int i = 0; i < 2; i++) {
+        bool dup = false;
+        for (int j = 0; j < nm; j++) if (!strcmp(models[j], fallbacks[i])) dup = true;
+        if (!dup && nm < 3) strlcpy(models[nm++], fallbacks[i], sizeof(models[0]));
+    }
 
     bool ok = false;
     snprintf(out, out_cap, "Network error");
-    if (esp_http_client_open(c, n) == ESP_OK) {
-        int w = esp_http_client_write(c, body, n);
-        if (w == (int)n && esp_http_client_fetch_headers(c) >= 0) {
-            int status = esp_http_client_get_status_code(c);
-            int total = 0, r;
-            while (total < RESP_MAX - 1 &&
-                   (r = esp_http_client_read(c, resp + total, RESP_MAX - 1 - total)) > 0) total += r;
-            resp[total] = 0;
-            if (status == 200) {
+    for (int mi = 0; mi < nm; mi++) {
+        char url[160];
+        snprintf(url, sizeof(url),
+                 "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent", models[mi]);
+        esp_http_client_config_t cfg = {
+            .url = url, .method = HTTP_METHOD_POST, .timeout_ms = 40000,
+            .crt_bundle_attach = esp_crt_bundle_attach,
+        };
+        esp_http_client_handle_t c = esp_http_client_init(&cfg);
+        esp_http_client_set_header(c, "Content-Type", "application/json");
+        esp_http_client_set_header(c, "x-goog-api-key", api_key);
+
+        int status = 0;
+        esp_err_t oe = esp_http_client_open(c, n);
+        if (oe != ESP_OK) {
+            ESP_LOGE(TAG, "connect failed: %s (free internal heap %u)", esp_err_to_name(oe),
+                     (unsigned)esp_get_free_internal_heap_size());
+            snprintf(out, out_cap, "Can't reach Google\n(%s)", esp_err_to_name(oe));
+        }
+        if (oe == ESP_OK) {
+            int w = esp_http_client_write(c, body, n);
+            if (w != (int)n) {
+                ESP_LOGE(TAG, "upload %d of %u bytes", w, (unsigned)n);
+                snprintf(out, out_cap, "Upload failed");
+            }
+            int hl = (w == (int)n) ? (int)esp_http_client_fetch_headers(c) : -1;
+            if (w == (int)n && hl < 0) {
+                ESP_LOGE(TAG, "no response headers");
+                snprintf(out, out_cap, "No reply from Google");
+            }
+            if (w == (int)n && hl >= 0) {
+                status = esp_http_client_get_status_code(c);
+                int total = 0, r;
+                while (total < RESP_MAX - 1 &&
+                       (r = esp_http_client_read(c, resp + total, RESP_MAX - 1 - total)) > 0) total += r;
+                resp[total] = 0;
                 cJSON *root = cJSON_Parse(resp);
-                cJSON *t = cJSON_GetObjectItem(
-                    cJSON_GetArrayItem(cJSON_GetObjectItem(
-                        cJSON_GetObjectItem(cJSON_GetArrayItem(cJSON_GetObjectItem(root, "candidates"), 0),
-                                            "content"), "parts"), 0), "text");
-                if (cJSON_IsString(t)) { strlcpy(out, t->valuestring, out_cap); ok = true; }
-                else snprintf(out, out_cap, "No text in reply");
+                if (status == 200) {
+                    cJSON *t = cJSON_GetObjectItem(
+                        cJSON_GetArrayItem(cJSON_GetObjectItem(
+                            cJSON_GetObjectItem(cJSON_GetArrayItem(cJSON_GetObjectItem(root, "candidates"), 0),
+                                                "content"), "parts"), 0), "text");
+                    if (cJSON_IsString(t)) { strlcpy(out, t->valuestring, out_cap); ok = true; }
+                    else snprintf(out, out_cap, "No text in reply");
+                } else {
+                    ESP_LOGE(TAG, "HTTP %d (%s): %.300s", status, models[mi], resp);
+                    cJSON *msg = cJSON_GetObjectItem(cJSON_GetObjectItem(root, "error"), "message");
+                    snprintf(out, out_cap, "Gemini error %d\n%.90s", status,
+                             cJSON_IsString(msg) ? msg->valuestring : "");
+                }
                 cJSON_Delete(root);
-            } else {
-                ESP_LOGE(TAG, "HTTP %d: %.200s", status, resp);
-                snprintf(out, out_cap, "API error %d", status);
             }
         }
+        esp_http_client_cleanup(c);
+        if (ok) {
+            if (strcmp(models[mi], saved) != 0) {
+                ESP_LOGI(TAG, "model %s works, remembering it", models[mi]);
+                app_config_set("model", models[mi]);
+            }
+            break;
+        }
+        if (status != 404) break;                        /* only an unknown model tries the next name */
+        ESP_LOGW(TAG, "model %s not found, trying the next one", models[mi]);
     }
-    esp_http_client_cleanup(c);
     free(body); free(resp);
     return ok;
 }
@@ -120,6 +161,15 @@ static void run_query(void)
     if (!app_wifi_connected()) { app_display_set_reply("No WiFi"); return; }
     char key[96];
     if (!app_config_get("gkey", key, sizeof(key))) { app_display_set_reply("Set the Gemini key\nin the app"); return; }
+
+    if (!app_wifi_wait_time(0)) {
+        app_display_set_reply("Syncing the clock...");
+        if (!app_wifi_wait_time(10000)) {
+            ESP_LOGE(TAG, "clock not set (NTP unreachable?)");
+            app_display_set_reply("Can't get the time.\nCheck the internet.");
+            return;
+        }
+    }
 
     size_t n = REC_SECONDS * AUDIO_SAMPLE_RATE;
     int16_t *pcm = psram_alloc(n * sizeof(int16_t));
@@ -170,5 +220,5 @@ static void ai_task(void *arg)
 
 void app_ai_start(void)
 {
-    xTaskCreatePinnedToCore(ai_task, "ai", 10240, NULL, 4, NULL, 0);
+    xTaskCreatePinnedToCore(ai_task, "ai", 10240, NULL, 3, NULL, 0);
 }
