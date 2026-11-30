@@ -23,7 +23,8 @@ static uint16_t *s_buf;
 #define SPR(f) AVATAR_FRAMES[set][f]
 static volatile int s_set;
 static volatile avatar_state_t s_state = AVATAR_STATE_IDLE;
-static volatile int64_t s_talk_until_us, s_happy_until_us, s_love_until_us;
+static volatile int64_t s_talk_until_us, s_happy_until_us, s_expr_until_us;
+static volatile avatar_expr_t s_expr = EXPR_NONE;
 static int64_t s_blink_at_us, s_blink_end_us;
 static const char *const *s_last;
 static int s_last_dy = 99;
@@ -76,6 +77,32 @@ static void draw_sprite(const char *const *spr, int dy)
     }
 }
 
+/* Frame + vertical offset for a requested expression. */
+static const char *const *expression_frame(avatar_expr_t e, int set, int64_t now, int *dy)
+{
+    int bob = ((now / (FRAME_MS * 2000LL)) & 1) ? -1 : 0;
+    switch (e) {
+    case EXPR_SMILE:
+        *dy = bob;
+        return SPR(FR_SMILE);
+    case EXPR_CRY:                                     /* tears alternate every ~330 ms, slow sob sway */
+        *dy = ((now / (FRAME_MS * 4000LL)) & 1) ? 1 : 0;
+        return ((now / (FRAME_MS * 3000LL)) & 1) ? SPR(FR_CRY1) : SPR(FR_CRY2);
+    case EXPR_LOVE:
+        *dy = bob;
+        return ((now / (FRAME_MS * 3000LL)) & 1) ? SPR(FR_LOVE) : SPR(FR_LOVE2);
+    case EXPR_LISTEN:
+        *dy = ((now / (FRAME_MS * 3000LL)) & 1) ? -1 : 0;
+        return SPR(FR_LISTEN);
+    case EXPR_SPEAK:
+        *dy = bob;
+        return ((now / (FRAME_MS * 1000LL)) & 1) ? SPR(FR_TALK) : SPR(FR_IDLE);
+    default:
+        *dy = 0;
+        return SPR(FR_IDLE);
+    }
+}
+
 static void tick(lv_timer_t *t)
 {
     int64_t now = esp_timer_get_time();
@@ -86,8 +113,7 @@ static void tick(lv_timer_t *t)
 
     if (st == AVATAR_STATE_TALKING && now >= s_talk_until_us) {
         s_state = st = AVATAR_STATE_IDLE;
-        if (esp_random() % 3 == 0) s_love_until_us = now + 2500000;  /* sometimes heart eyes */
-        else s_happy_until_us = now + HAPPY_MS * 1000LL;
+        s_happy_until_us = now + HAPPY_MS * 1000LL;
     }
 
     switch (st) {
@@ -106,10 +132,13 @@ static void tick(lv_timer_t *t)
         break;
     }
     default:
-        if (now < s_love_until_us) {
-            spr = ((now / (FRAME_MS * 3000LL)) & 1) ? SPR(FR_LOVE) : SPR(FR_LOVE2);
-            dy = ((now / (FRAME_MS * 2000LL)) & 1) ? -1 : 0;
-            break;
+        if (s_expr != EXPR_NONE) {
+            if (now >= s_expr_until_us) {
+                s_expr = EXPR_NONE;
+            } else {
+                spr = expression_frame(s_expr, set, now, &dy);
+                break;
+            }
         }
         if (now < s_happy_until_us) { spr = SPR(FR_HAPPY); break; }
         if (now >= s_blink_at_us) {
@@ -165,11 +194,14 @@ bool app_avatar_select_by_name(const char *name)
     return false;
 }
 
-void app_avatar_love_for(uint32_t duration_ms)
+void app_avatar_express(avatar_expr_t e, uint32_t duration_ms)
 {
-    s_love_until_us = esp_timer_get_time() + (int64_t)duration_ms * 1000;
     s_state = AVATAR_STATE_IDLE;
+    s_expr_until_us = esp_timer_get_time() + (int64_t)duration_ms * 1000;
+    s_expr = e;
 }
+
+void app_avatar_love_for(uint32_t duration_ms) { app_avatar_express(EXPR_LOVE, duration_ms); }
 
 void app_avatar_talk_for(uint32_t duration_ms)
 {

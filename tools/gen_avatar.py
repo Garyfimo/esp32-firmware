@@ -75,8 +75,14 @@ def eyes_chicken(g,kind):
         for x0 in (9,19): heart5(g,x0,9)
     elif kind=='up':
         for x in (L+2,Rx+2): rect(g,x,9,x+1,11,'K'); put(g,x+1,9,'B')
+    elif kind in ('cry1','cry2'):
+        for x in (L,Rx): rect(g,x,12,x+3,12,'K')                     # squeezed-shut eyes
+        ph=0 if kind=='cry1' else 1                                  # tears fall 1px between frames
+        for tx in (L+1,Rx+2):
+            for ty in (13+ph,14+ph,16+ph,17+ph): put(g,tx,ty,'C')
 
 def mouth_chicken(g,open_):
+    open_={'smile':False,'frown':True}.get(open_,open_)   # a beak can't smile/frown: closed / wailing
     if not open_:
         rect(g,14,13,17,14,'Y'); rect(g,15,15,16,15,'O')
     else:
@@ -112,8 +118,19 @@ def eyes_monkey(g,kind):
         heart5(g,10,10); heart5(g,18,10)
     elif kind=='up':
         rect(g,12,11,13,13,'K'); rect(g,20,11,21,13,'K'); put(g,13,11,'B'); put(g,21,11,'B')
+    elif kind in ('cry1','cry2'):
+        rect(g,10,13,13,13,'K'); rect(g,18,13,21,13,'K')
+        ph=0 if kind=='cry1' else 1
+        for tx in (11,20):
+            for ty in (14+ph,15+ph,17+ph,18+ph): put(g,tx,ty,'C')
 
 def mouth_monkey(g,open_):
+    if open_=='smile':
+        for x,y in ((13,21),(14,22),(15,23),(16,23),(17,23),(18,22),(19,21)): put(g,x,y,'D')
+        return
+    if open_=='frown':
+        for x,y in ((14,23),(15,22),(16,22),(17,22),(18,23)): put(g,x,y,'D')
+        return
     if not open_:
         for x,y in ((14,22),(15,23),(16,23),(17,23),(18,22)): put(g,x,y,'D')
     else:
@@ -153,8 +170,19 @@ def eyes_bee(g,kind):
         heart5(g,9,9); heart5(g,18,9)
     elif kind=='up':
         for x in (L+1,Rx+1): rect(g,x,9,x+1,11,'K'); put(g,x+1,9,'B')
+    elif kind in ('cry1','cry2'):
+        for x in (L-1,Rx-1): rect(g,x,12,x+3,12,'K')
+        ph=0 if kind=='cry1' else 1
+        for tx in (L,Rx+1):
+            for ty in (13+ph,14+ph,16+ph,17+ph): put(g,tx,ty,'C')
 
 def mouth_bee(g,open_):
+    if open_=='smile':
+        rect(g,13,15,18,15,'K'); put(g,12,14,'K'); put(g,19,14,'K')
+        return
+    if open_=='frown':
+        rect(g,14,15,17,15,'K'); put(g,13,16,'K'); put(g,18,16,'K')
+        return
     if not open_:
         rect(g,14,15,17,15,'K')                           # small smile
         put(g,13,14,'K'); put(g,18,14,'K')                # raised corners = smile
@@ -163,7 +191,7 @@ def mouth_bee(g,open_):
         rect(g,14,16,17,17,'M'); put(g,15,18,'M'); put(g,16,18,'M')  # open mouth
 
 # ------------------------------------------------------------------ frames
-FRAME_NAMES = ['IDLE','BLINK','TALK','THINK','LISTEN','HAPPY','LOVE','LOVE2','THINK1','THINK2']
+FRAME_NAMES = ['IDLE','BLINK','TALK','THINK','LISTEN','HAPPY','LOVE','LOVE2','THINK1','THINK2','SMILE','CRY1','CRY2']
 
 def make_frames(base,eyes,mouth):
     def f(eye,open_=False,extra=None):
@@ -172,7 +200,8 @@ def make_frames(base,eyes,mouth):
         return g
     return [f('open'), f('blink'), f('open',True), f('up',False,bubbles), f('wide'),
             f('happy',True), f('love',False,hearts_a), f('love',False,hearts_b),
-            f('up',False,bubbles1), f('up',False,bubbles2)]
+            f('up',False,bubbles1), f('up',False,bubbles2),
+            f('happy','smile'), f('cry1','frown'), f('cry2','frown')]
 
 CHARACTERS = [   # (id, title, frames)
     ('chicken','Chicken',make_frames(base_chicken,eyes_chicken,mouth_chicken)),
@@ -213,7 +242,7 @@ def write_kotlin(path):
 
 def write_png(path):
     from PIL import Image
-    S=6; cols=len(FRAME_NAMES); rows=len(CHARACTERS)
+    S=4; cols=len(FRAME_NAMES); rows=len(CHARACTERS)
     sheet=Image.new('RGB',(N*S*cols,N*S*rows))
     for r,(_,_,frames) in enumerate(CHARACTERS):
         for c,g in enumerate(frames):

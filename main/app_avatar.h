@@ -18,7 +18,10 @@ void app_avatar_set_state(avatar_state_t s);
 int app_avatar_current(void);                    /* AVATAR_ID_* */
 const char *app_avatar_current_id(void);         /* "chicken", "monkey" */
 bool app_avatar_select_by_name(const char *name); /* saves to NVS; false if unknown */
-/* Heart eyes + floating hearts for duration_ms. */
-void app_avatar_love_for(uint32_t duration_ms);
+/* Expressions shown on request (e.g. from the phone app); they revert to idle after duration_ms.
+ * Hearts appear ONLY through EXPR_LOVE / app_avatar_love_for - never automatically. */
+typedef enum { EXPR_NONE, EXPR_SMILE, EXPR_CRY, EXPR_LOVE, EXPR_LISTEN, EXPR_SPEAK } avatar_expr_t;
+void app_avatar_express(avatar_expr_t e, uint32_t duration_ms);   /* EXPR_NONE clears it */
+void app_avatar_love_for(uint32_t duration_ms);                   /* = EXPR_LOVE */
 /* Talk (flap beak) for duration_ms, then smile briefly and return to idle. */
 void app_avatar_talk_for(uint32_t duration_ms);

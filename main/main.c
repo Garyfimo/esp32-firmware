@@ -40,7 +40,7 @@ void app_main(void)
     app_audio_start();
     app_sound_start();
     app_sound_play(SND_BOOT, 0);
-    app_avatar_love_for(2500);   /* happy to see you */
+    app_avatar_express(EXPR_SMILE, 2500);   /* greet with a smile */
     app_ai_start();
 
     for (;;) {

@@ -55,14 +55,21 @@ void app_prov_on_cmd(const char *cmd)
         app_ble_notify(m);
     } else if (!strcmp(cmd, "forget")) {
         app_wifi_forget();
+    } else if (!strncmp(cmd, "expr=", 5)) {
+        const char *e = cmd + 5;
+        if (!strcmp(e, "smile"))       { app_avatar_express(EXPR_SMILE, 5000);  app_sound_play(SND_SMILE, 0); }
+        else if (!strcmp(e, "cry"))    { app_avatar_express(EXPR_CRY, 6000);    app_sound_play(SND_CRY, 0); }
+        else if (!strcmp(e, "love"))   { app_avatar_express(EXPR_LOVE, 5000);   app_sound_play(SND_LOVE, 0); }
+        else if (!strcmp(e, "listen")) { app_avatar_express(EXPR_LISTEN, 4000); app_sound_play(SND_LISTEN, 0); }
+        else if (!strcmp(e, "speak"))  { app_avatar_express(EXPR_SPEAK, 3000);  app_sound_play(SND_TALK, 3000); }
+        else if (!strcmp(e, "idle"))   { app_avatar_express(EXPR_NONE, 0); }
     } else if (!strncmp(cmd, "model=", 6)) {
         app_config_set("model", cmd + 6);
     } else if (!strncmp(cmd, "avatar=", 7)) {
         char m[32];
         if (app_avatar_select_by_name(cmd + 7)) {
             snprintf(m, sizeof(m), "avatar:%s", app_avatar_current_id());
-            app_avatar_love_for(2500);     /* little preview: hearts + greeting sound */
-            app_sound_play(SND_BOOT, 0);
+            app_sound_play(SND_BOOT, 0);   /* preview the new voice (no hearts) */
         } else {
             snprintf(m, sizeof(m), "avatar:error");
         }

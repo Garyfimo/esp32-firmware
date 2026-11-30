@@ -90,6 +90,10 @@ static void chicken_voice(const msg_t *m)
     case SND_BOOT:   peep(2400, 3300, 90, 0.7f); gap(70); peep(2600, 3600, 90, 0.7f); break;
     case SND_LISTEN: peep(2800, 3600, 70, 0.6f); break;
     case SND_THINK:  cluck(380.f, 110, 0.6f); break;
+    case SND_SMILE:  peep(2500, 3300, 100, 0.6f); break;
+    case SND_CRY:
+        peep(3000, 2000, 230, 0.6f); gap(90); peep(2800, 1800, 240, 0.6f); gap(150); peep(2600, 1500, 240, 0.6f);
+        break;
     case SND_TALK:   chicken_talk(m->arg ? m->arg : 1500); break;
     case SND_LOVE:
         peep(2600, 3100, 80, 0.7f); gap(50); peep(3000, 3500, 80, 0.7f); gap(50); peep(3400, 4000, 110, 0.7f);
@@ -162,6 +166,11 @@ static void monkey_voice(const msg_t *m)
     case SND_BOOT:   hoo(300, 140, 130, 0.9f); gap(40); hoo(340, 150, 130, 0.9f); gap(60); eek(1000, 1600, 110, 0.8f); break;
     case SND_LISTEN: eek(1500, 2200, 60, 0.7f); break;
     case SND_THINK:  hoo(240, 300, 220, 0.7f); break;
+    case SND_SMILE:  hoo(300, 420, 140, 0.8f); break;
+    case SND_CRY:
+        eek(1300, 700, 200, 0.6f); gap(120); hoo(420, 220, 240, 0.7f); gap(150);
+        eek(1100, 600, 220, 0.5f); gap(120); hoo(380, 200, 240, 0.7f);
+        break;
     case SND_TALK:   monkey_talk(m->arg ? m->arg : 1500); break;
     case SND_LOVE:
         hoo(320, 380, 110, 0.9f); gap(40); hoo(380, 440, 110, 0.9f); gap(40); hoo(440, 560, 180, 0.9f);
@@ -222,6 +231,10 @@ static void bee_voice(const msg_t *m)
     case SND_BOOT:   bzz(260, 120, 0.9f); gap(50); bzz(340, 140, 0.9f); break;
     case SND_LISTEN: zip(1600, 2400, 70, 0.6f); break;
     case SND_THINK:  bzz(180, 240, 0.7f); break;
+    case SND_SMILE:  zip(1200, 1900, 90, 0.6f); break;
+    case SND_CRY:
+        bzz(260, 220, 0.8f); gap(100); bzz(210, 240, 0.8f); gap(100); bzz(170, 240, 0.8f);
+        break;
     case SND_TALK:   bee_talk(m->arg ? m->arg : 1500); break;
     case SND_LOVE:
         bzz(280, 110, 0.9f); gap(40); bzz(360, 110, 0.9f); gap(40); bzz(460, 170, 0.9f);

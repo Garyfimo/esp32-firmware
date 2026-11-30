@@ -10,6 +10,8 @@
  *   forget          erase saved WiFi credentials
  *   model=<name>    Gemini model to use first (default tries a few automatically)
  *   avatar=<id>     switch avatar ("chicken" | "monkey" | "bee"); device replies "avatar:<id>"
+ *   expr=<name>     show an expression for a few seconds with its sound:
+ *                   smile | cry | love | listen | speak | idle (clears it)
  *   love            heart eyes + happy peeps
  *   cluck           avatar talks for a moment
  *   ping            device replies "pong" */
