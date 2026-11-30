@@ -1,0 +1,23 @@
+menu "App Configuration"
+    config APP_WIFI_SSID
+        string "WiFi SSID (optional dev default; the phone app normally sets this)"
+        default ""
+    config APP_WIFI_PASSWORD
+        string "WiFi password (optional dev default)"
+        default ""
+    config APP_BLE_NAME
+        string "BLE device name"
+        default "S3-Device"
+    config APP_GEMINI_API_KEY
+        string "Gemini API key (optional dev default; the phone app normally sets this)"
+        default ""
+        help
+            Normally leave empty and send the key from the phone app, which
+            stores it in the device's NVS instead of the firmware image.
+    config APP_GEMINI_MODEL
+        string "Gemini model name"
+        default "gemini-2.5-flash"
+    config APP_AI_PROMPT
+        string "System prompt (no double quotes or backslashes)"
+        default "You are a concise assistant running on a small embedded device. Answer in at most two short sentences."
+endmenu
